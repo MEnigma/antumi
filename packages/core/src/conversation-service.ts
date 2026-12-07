@@ -2128,12 +2128,13 @@ export class ConversationService {
     const launched: StageRef = { sessionsRoot: this.sessionsRoot, conversationId: id, stageId: stage.id }
     let sessionId: string
     this.preparing.add(stage.id)
-    debugger
     try {
       if (!locked && this.mcp) await this.previewDirectory(id)
       // The daemon outlives core, so it keeps the PATH of its own start, while the CLI was found
-      // on core's; a script's `#!/usr/bin/env node` looks its interpreter up only on the latter.
-      let env: Record<string, string> = { ...(process.env.PATH ? { PATH: process.env.PATH } : {}), ...command.env }
+      // on core's: a script's `#!/usr/bin/env node` would look its interpreter up on the former.
+      // Not on Windows, which has no shebang and whose Path a PATH beside it would only shadow.
+      const corePath: Record<string, string> = process.platform !== 'win32' && process.env.PATH ? { PATH: process.env.PATH } : {}
+      let env: Record<string, string> = { ...corePath, ...command.env }
       let unsetEnv = [...(command.unsetEnv ?? [])]
       if (launch) {
         const prepared = recovery && recoveryFailure
